@@ -1,0 +1,20 @@
+[package]
+name = "lightcraft-android"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+eframe = { workspace = true, features = ["android-native-activity", "wgpu"] }
+winit = { version = "0.30", default-features = false }
+lightcraft-engine.workspace = true
+lightcraft-ui-egui.workspace = true
+log.workspace = true
