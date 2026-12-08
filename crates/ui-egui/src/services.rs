@@ -92,6 +92,11 @@ pub struct Services {
     /// Save dialog for an exported print template (`.lcprint`).
     pub save_print_template: Option<SaveFile>,
     pub write: Option<WriteFn>,
+    /// Allocate a private output for a single export to Android Files.
+    #[cfg(target_os = "android")]
+    pub android_export_dir: Option<Box<dyn Fn() -> Result<String, String>>>,
+    #[cfg(target_os = "android")]
+    pub android_export_finished: Option<fn(&std::path::Path) -> std::io::Result<()>>,
     /// Create-new writer (never replaces an existing path), for screenshots of destinations that
     /// did not exist when the request was admitted. Required for such captures: falling back to
     /// [`Self::write`] would reopen the admission-to-write race.

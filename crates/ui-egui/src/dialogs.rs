@@ -1397,6 +1397,20 @@ fn export_body(app: &mut LightcraftApp, ui: &mut egui::Ui, t: &Tokens, dlg: &mut
     ui.add_space(4.0);
     export_naming_rows(ui, opts);
     export_destination_rows(app, ui, t, opts, dir);
+    #[cfg(target_os = "android")]
+    if let Some(prepare) = app.services.android_export_dir.as_ref()
+        && ui.button("Export to Android Files…").clicked()
+    {
+        match prepare() {
+            Ok(destination) => {
+                *dir = destination;
+                opts.destination_mode = lightcraft_engine::export::DestinationMode::SpecificFolder;
+            }
+            Err(error) => {
+                ui.label(error);
+            }
+        }
+    }
     export_save_preset_row(app, ui, opts, *full_size, resize, *limit_kb, preset_name);
 }
 

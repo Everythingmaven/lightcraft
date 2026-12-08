@@ -14,6 +14,10 @@ The existing desktop executable enters through `apps/lightcraft/src/main.rs`. Th
 
 The native catalog stores original paths, edits, metadata and albums using a journal and periodic snapshots. Lightroom imports use the read-only SQLite reader, while XMP sidecars use the existing interop code. Keep the active library on local storage with its locking and recovery semantics. This change leaves the format schema intact. Verify provider copies and interrupted saves against temporary copies of desktop projects before handling originals.
 
+The Android host adds an app-private Photos location to the existing Local panel. Commands using the asynchronous picker can select photos, presets, or an output destination in that directory. Export services use the engine's existing atomic file writer.
+
+On a device, import a fixture from Photos, adjust exposure, relaunch and verify the edit in the library, then export and verify the saved image. Check cancellation and whether export correctly prompts before replacing a destination.
+
 ## Build and installation
 
 Use the shared `packaging/android/build-android.sh` in the Everythingmaven SoundCraft fork with the Rust ARM64 Android target, NDK r28c, Android platform 36 and build-tools 36. The installer is applicable when a signed APK has passed the script. Install with `adb -s SERIAL install -r lightcraft-arm64.apk` and launch LightCraft from the launcher. This host has a separate application ID of `com.everythingmaven.lightcraft`.
@@ -26,17 +30,26 @@ The first host opens the original journaled catalog in app-private storage. Add 
 
 The debug APK was built without the optional Craft font bundle. The build warns that Chinese and Japanese text can render as boxes. Rebuild with the pinned Craft fonts checkout and include those fonts’ licenses for distribution.
 
-The first manifest requests landscape. Portrait panel handling, touch sizing, gestures, external input and DeX still require verification or implementation. The app’s existing layout is the source of the Android workspace. Phone-sized menu and panel reachability require device tests. Startup, GPU, memory, battery and thermal measurements remain pending.
+Landscape affords the most workspace room. Android follows the system orientation setting. Below the desktop minimum width, a horizontal scrollbar pans the existing workspace without taking drags from editing tools. On a device, rotate with a document open, check that menus and panels remain reachable, and verify that rotating back preserves the workspace. Touch sizing, gestures, external input and DeX still require verification or implementation. The app’s existing layout is the source of the Android workspace. Phone-sized menu and panel reachability require device tests. Startup, GPU, memory, battery and thermal measurements remain pending.
+
+## Android Files access
+
+Open and Import dialogs offer **Browse Android Files…**. The shared Android callback copies a selected document into the app's private workspace before the existing Rust loader reads it. The copy keeps the original name and uses a unique directory. For projects with relative media links, use **Import Android folder…**, select the folder that contains the project and its media, then open the project from the resulting list. The provider folder is copied as a tree. Links pointing outside that tree or using absolute desktop paths may need relinking. Save and export write to app-private destinations. **Copy a workspace file to Android Files** in the file dialogs publishes a completed file from the workspace root through the system picker.
+
+Use **Export to Android Files…** to prepare a rendered photo or batch, then confirm Export. Android Files asks for the parent folder after the batch finishes. Use **Save to Android Files…** in supported single-file export dialogs. Completed files are kept under the private workspace’s Android Exports folder and can be sent again from the copy control. Provider writes and cancellation require device verification.
+
+LightCraft’s catalog stays in private app storage. Its photo batches can be published to a user-selected Android Files folder after the exporter finishes. Provider behavior still requires a device test.
 
 ## Verification evidence
 
 - Baseline Cargo dependency resolution passed on the recorded commit.
-- ARM64 Android compilation status is **linked**.
-- APK build and signing status is **signed and verified (85.6 MiB)**.
+- The baseline Android host linked for ARM64. The current browser integration passed `cargo check --locked --target aarch64-linux-android`.
+- Baseline APK build and signing status is **signed and verified (85.6 MiB)**.
 - Manifest and launcher resource check status is **passed**.
 - Existing Linux library test status is **344 passed, 0 failed, 3 ignored**.
 - Workspace formatting passed `cargo fmt --all --check`.
 - Existing architecture check status is **passed**.
 - Linux desktop compilation status is **pending**.
 - Android device testing remains pending.
+- Seven host filesystem tests passed for the Android Photos browser.
 - Logs in the workspace root under `lightcraft.android-*.log`, `lightcraft.apk-build.log`, `lightcraft.format-test.log` and `packaging-test.log`. The Android dependency license inventory is in `lightcraft.android-licenses.log`.

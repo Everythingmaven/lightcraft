@@ -54,6 +54,8 @@ pub fn start(app: &mut LightcraftApp, items: Vec<PreparedExport>, opts: ExportOp
     let row = guard.handle();
     // translated here: the language is the UI thread's, and the worker would show English
     let adding = crate::i18n::tr("Adding to Apple Photos…").to_string();
+    #[cfg(target_os = "android")]
+    let android_finished = app.services.android_export_finished;
     let work = move || {
         let mut w = |path: &str, bytes: &[u8]| write(path, bytes);
         let r = run_batch(items, &opts, &to, &mut w, &|path| std::path::Path::new(path).exists(), false, &mut |done, name| {
@@ -62,7 +64,15 @@ pub fn start(app: &mut LightcraftApp, items: Vec<PreparedExport>, opts: ExportOp
             }
             !c.load(Ordering::Relaxed)
         });
-        let r = r.map(|files| {
+        let r = r.and_then(|files| {
+            #[cfg(target_os = "android")]
+            if !c.load(Ordering::Relaxed)
+                && files.iter().any(|file| file.get("path").is_some())
+                && files.iter().all(|file| file.get("error").is_none())
+                && let Some(finished) = android_finished
+            {
+                finished(std::path::Path::new(&to.dir)).map_err(|error| error.to_string())?;
+            }
             if !after.is_none() {
                 // Photos can't be stopped once asked: no ✕ from here, before the last look at
                 // the cancel flag, so a cancel either stops the export before Photos or is refused
@@ -73,7 +83,7 @@ pub fn start(app: &mut LightcraftApp, items: Vec<PreparedExport>, opts: ExportOp
             }
             let cancelled = c.load(Ordering::Relaxed);
             let photos = after.run(&files, cancelled);
-            (files, photos, cancelled)
+            Ok((files, photos, cancelled))
         });
         let _ = tx.send(r);
     };
